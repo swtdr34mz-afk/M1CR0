@@ -1,0 +1,10 @@
+#!/bin/bash
+# M1CR0 installer: puts ODDSound's libMTS in place so M1CR0 can tune MTS-ESP plugins.
+# Only when it is not installed yet: an existing (maybe newer) copy is never replaced.
+LIB_DIR="/Library/Application Support/MTS-ESP"
+if [ ! -f "$LIB_DIR/libMTS.dylib" ]; then
+    mkdir -p "$LIB_DIR"
+    cp "$(dirname "$0")/libMTS.dylib" "$LIB_DIR/libMTS.dylib"
+    chmod 755 "$LIB_DIR/libMTS.dylib"
+fi
+exit 0

@@ -1,0 +1,200 @@
+name: Build
+
+# Builds M1CR0 for Windows (VST3), macOS (VST3, AU, app; Apple Silicon + Intel, as .pkg installer and .zip)
+# and Linux (VST3, LV2, app) on every push and pull request.
+#
+# Releases happen by themselves: when main gets a version number (CMakeLists.txt) that has no release yet,
+# the downloads are published as release v<version> with the notes from RELEASE_NOTES.md and announced in
+# Discord. Pull requests only build and test, they never publish.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # ODDSound's MTS-ESP repository (libMTS, free to bundle), pinned.
+  MTS_ESP_COMMIT: f214739b8832e7f297cb9970d0c0efbf783f1462
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        shell: bash
+        run: |
+          VERSION=$(grep -m1 -oE 'project \(M1CR0 VERSION [0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          RELEASE=false
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            if [ -z "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]; then RELEASE=true; fi
+          fi
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION, release: $RELEASE"
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+          - os: macos-latest
+            name: macOS
+          - os: ubuntu-22.04
+            name: Linux
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.name }}
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libjack-jackd2-dev libfreetype6-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev
+
+      - name: libMTS (ODDSound)
+        shell: bash
+        run: |
+          git clone --quiet https://github.com/ODDSound/MTS-ESP.git mts-esp
+          git -C mts-esp checkout --quiet "$MTS_ESP_COMMIT"
+
+      - name: Configure
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          elif [ "${{ runner.os }}" = "Windows" ]; then
+            cmake -S . -B build -A x64
+          else
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          fi
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Core tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: pluginval (Windows)
+        # The VST3 checked as a host would: loading, parameters, state, editor, buffer sizes (strictness 8).
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          $p = Start-Process -FilePath pluginval/pluginval.exe -ArgumentList '--strictness-level','8','--timeout-ms','600000','--output-dir','pluginval-log','--validate','"build/M1CR0_artefacts/Release/VST3/M1CR0.vst3"' -Wait -PassThru -NoNewWindow
+          Get-ChildItem pluginval-log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName | Select-Object -Last 60 }
+          if ($p.ExitCode -ne 0) { throw "pluginval failed ($($p.ExitCode))" }
+
+      - name: auval (macOS)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build/M1CR0_artefacts/Release/AU/M1CR0.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumu M1c0 Swtd
+
+      - name: Package
+        shell: bash
+        run: |
+          VERSION="${{ needs.version.outputs.version }}"
+          A=build/M1CR0_artefacts/Release
+          mkdir -p dist pkg/M1CR0
+          cp README.md "pkg/M1CR0/README.txt"
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            # Ad-hoc signatures: without them macOS 15 on Apple Silicon says the plugins are "damaged".
+            for b in "$A/VST3/M1CR0.vst3" "$A/AU/M1CR0.component" "$A/Standalone/M1CR0.app"; do codesign --force --deep --sign - "$b"; done
+            lipo -info "$A/VST3/M1CR0.vst3/Contents/MacOS/M1CR0"
+
+            # Installer: plugins and app into place, libMTS only when it isn't installed yet (never replaces a newer one).
+            ROOT=pkgroot
+            mkdir -p "$ROOT/Library/Audio/Plug-Ins/VST3" "$ROOT/Library/Audio/Plug-Ins/Components" "$ROOT/Applications"
+            cp -R "$A/VST3/M1CR0.vst3" "$ROOT/Library/Audio/Plug-Ins/VST3/"
+            cp -R "$A/AU/M1CR0.component" "$ROOT/Library/Audio/Plug-Ins/Components/"
+            cp -R "$A/Standalone/M1CR0.app" "$ROOT/Applications/"
+            mkdir -p scripts
+            cp installer/mac/scripts/postinstall scripts/
+            cp mts-esp/libMTS/Mac/x86_64_ARM/libMTS.dylib scripts/
+            chmod +x scripts/postinstall
+            pkgbuild --analyze --root "$ROOT" components.plist
+            # Install to the fixed places, also when an older copy sits somewhere else.
+            for i in 0 1 2 3 4 5; do /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" components.plist 2>/dev/null || true; done
+            pkgbuild --root "$ROOT" --component-plist components.plist --scripts scripts \
+                     --identifier com.swtdaudio.m1cr0 --version "$VERSION" --install-location / "dist/M1CR0-$VERSION-macOS.pkg"
+
+            # Zip for manual installs.
+            cp -R "$A/VST3/M1CR0.vst3" "$A/AU/M1CR0.component" "$A/Standalone/M1CR0.app" pkg/M1CR0/
+            mkdir -p "pkg/M1CR0/MTS-ESP library"
+            cp mts-esp/libMTS/Mac/x86_64_ARM/libMTS.dylib "pkg/M1CR0/MTS-ESP library/"
+            ditto -c -k --sequesterRsrc --keepParent pkg/M1CR0 "dist/M1CR0-$VERSION-macOS.zip"
+          elif [ "${{ runner.os }}" = "Windows" ]; then
+            # VST3 only (no .exe in Windows downloads).
+            cp -R "$A/VST3/M1CR0.vst3" pkg/M1CR0/
+            mkdir -p "pkg/M1CR0/MTS-ESP library"
+            cp mts-esp/libMTS/Win/64bit/LIBMTS.dll "pkg/M1CR0/MTS-ESP library/"
+            (cd pkg && 7z a "../dist/M1CR0-$VERSION-Windows.zip" "M1CR0" > /dev/null)
+          else
+            cp -R "$A/VST3/M1CR0.vst3" "$A/LV2/M1CR0.lv2" pkg/M1CR0/
+            cp "$A/Standalone/M1CR0" pkg/M1CR0/
+            chmod +x pkg/M1CR0/M1CR0
+            mkdir -p "pkg/M1CR0/MTS-ESP library"
+            cp mts-esp/libMTS/Linux/x86_64/libMTS.so "pkg/M1CR0/MTS-ESP library/"
+            tar -C pkg -czf "dist/M1CR0-$VERSION-Linux-x64.tar.gz" M1CR0
+          fi
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: M1CR0-${{ matrix.name }}
+          path: dist/*
+
+  release:
+    needs: [ version, build ]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_M1CR0 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: M1CR0 ${{ needs.version.outputs.version }}
+          body_path: RELEASE_NOTES.md
+          files: dist/*
+
+      # Announce in Discord: one intro line, the "New in" part of the release notes, the download link.
+      # Needs the repository secret DISCORD_WEBHOOK_M1CR0 (a webhook of the channel). Skipped without it.
+      - name: Discord announcement
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        if: env.WEBHOOK != ''
+        shell: bash
+        run: |
+          NEW=$(awk '/^## New in/{on=1; next} /^## /{on=0} on' RELEASE_NOTES.md | sed '/^[[:space:]]*$/d')
+          MSG=$(printf '**M1CR0 %s is out** – microtuning for every synth: MTS-ESP for plugins, MIDI Tuning and pitch-bend retuning for hardware (Windows, macOS, Linux).\n\n%s\n\n**Download:** https://github.com/%s/releases/tag/v%s' \
+                "$VERSION" "$NEW" "$GITHUB_REPOSITORY" "$VERSION")
+          MSG=$(printf '%s' "$MSG" | head -c 1990)
+          jq -n --arg c "$MSG" '{content: $c, username: "M1CR0", allowed_mentions: {parse: []}}' > payload.json
+          curl -fsS -H "Content-Type: application/json" -d @payload.json "$WEBHOOK"
