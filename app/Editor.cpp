@@ -181,9 +181,15 @@ namespace m1cr0
             const bool listenOn = proc.params.getRawParameterValue ("listen")->load() > 0.5f;
             listen.setToggleState (listenOn, juce::dontSendNotification);
 
-            const auto st = proc.mts().status();
-            const int clients = proc.mts().clients();
-            mtsToggle.setToggleState (proc.mts().isRegistered(), juce::dontSendNotification);
+            auto st = proc.mts().status();
+            int clients = proc.mts().clients();
+            bool registered = proc.mts().isRegistered();
+           #if M1CR0_SELFTEST
+            // Test builds: show the connected state for screenshots on machines without libMTS.
+            if (auto fake = juce::SystemStats::getEnvironmentVariable ("M1CR0_SNAP_MTS_CLIENTS", {}); fake.isNotEmpty())
+            { st = MtsMaster::Status::Connected; clients = fake.getIntValue(); registered = true; }
+           #endif
+            mtsToggle.setToggleState (registered, juce::dontSendNotification);
             resetMts.setVisible (proc.mts().canReset());
             if (st != lastStatus || clients != lastClients)
             {
