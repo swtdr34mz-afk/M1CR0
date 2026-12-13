@@ -1,15 +1,8 @@
 **M1CR0 tunes every synth in your setup to any scale: plugins via MTS-ESP, hardware via MIDI Tuning or pitch bend.** Free, offline, no account, no tracking.
 
-## New in 1.0.0
+## New in 1.1.0
 
-- **MTS-ESP master:** every MTS-ESP plugin in your DAW follows the tuning (Surge XT, Vital, Pigments, u-he and many more). The header shows how many are connected.
-- **Hardware with MIDI Tuning:** bulk dump, real-time changes and both octave forms, sent whenever the tuning changes.
-- **Pitch-bend retuning for everything else:** MPE synths, multitimbral synths or several synths (one channel each), mono synths. Your pitch wheel still works on top.
-- **27 built-in scales:** just intonation, historical temperaments, maqam, slendro and pelog, shruti, 19/22/24/31/53-EDO, Wendy Carlos, Bohlen-Pierce and more.
-- **Scala files:** load `.scl` and `.kbm` (or drop them on the window), save your scale as `.scl`.
-- **8 slots:** switch scales live by button, DAW automation or program change.
-- **Listen:** a soft built-in sound plays the scale, so you hear it before any device is set up.
-- **App for macOS and Linux:** MIDI in → retuned MIDI out, no DAW and no audio interface needed.
+- **New look:** dark glass panels with glowing edges and lit dot-matrix headings, the same style as the other SWTD AUDIO tools (C0PYC4T, STR34M1X, V0LT, PUMP3).
 
 ## Install
 

@@ -5,16 +5,18 @@
 #include <BinaryData.h>
 
 #include "SwtdTheme.h"
+#include "SwtdGlass.h"
 
 namespace m1cr0::ui
 {
     namespace c
     {
-        inline const juce::Colour copper     { 0xfff2a46b };
-        inline const juce::Colour copperSoft { 0xffffd3b3 };
-        inline const juce::Colour copperWell { 0xff2a1b12 };
-        inline const juce::Colour copperEdge { 0xff74492c };
-        inline const juce::Colour copperDim  { 0xff8a5f42 };
+        // the glass look (C0PYC4T / HERZRASEN): cyan lights, violet for what is picked
+        inline const juce::Colour copper     { 0xff00d4ff };
+        inline const juce::Colour copperSoft { 0xff9ff0ff };
+        inline const juce::Colour copperWell { 0xff0a2a33 };
+        inline const juce::Colour copperEdge { 0xff00a8cc };
+        inline const juce::Colour copperDim  { 0xff1f7f99 };
         inline const juce::Colour grid       { 0xff2a2e33 };
     }
 
@@ -41,9 +43,9 @@ namespace m1cr0::ui
                            juce::Justification j = juce::Justification::centredLeft,
                            juce::Colour col = swtd::colours::label)
     {
-        g.setColour (col);
-        g.setFont (label());
-        g.drawText (swtd::upper (s), r, j, true);
+        // section names in lit dots
+        juce::ignoreUnused (col);
+        swtd::glass::dotText (g, swtd::upper (s), r.toFloat(), 10.0f, swtd::glass::CYAN, j);
     }
 
     // Word-wrapped text, returns the height used.
@@ -96,12 +98,13 @@ namespace m1cr0::ui
             if (! b.isEnabled()) fill = fill.withMultipliedAlpha (0.5f);
             if (down) fill = fill.darker (0.25f);
             else if (over) fill = fill.brighter (0.1f);
-            g.setColour (fill);
-            g.fillRoundedRectangle (r, 4.0f);
-            g.setColour (on ? c::copperEdge : swtd::colours::borderHi);
-            g.drawRoundedRectangle (r, 4.0f, 1.0f);
-            g.setColour (juce::Colours::white.withAlpha (0.05f));
-            g.drawHorizontalLine ((int) r.getY() + 1, r.getX() + 4, r.getRight() - 4);
+            juce::ignoreUnused (fill);
+            juce::Path box;
+            box.addRoundedRectangle (r, 5.0f);
+            const auto a = b.isEnabled() ? 1.0f : 0.45f;
+            g.setColour (c::copper.withAlpha ((on ? 0.22f : 0.05f) + (over ? 0.07f : 0.0f) + (down ? 0.1f : 0.0f)));
+            g.fillPath (box);
+            swtd::glass::glowStroke (g, box, c::copper.withAlpha ((on ? 1.0f : (over ? 0.8f : 0.45f)) * a), on ? 1.6f : 1.1f);
             if (b.getProperties().getWithDefault ("led", false))
                 swtd::drawLed (g, { r.getX() + 12.0f, r.getCentreY() }, 6.0f, c::copper, b.getToggleState());
         }
@@ -120,10 +123,10 @@ namespace m1cr0::ui
         void drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box) override
         {
             auto r = juce::Rectangle<float> (0, 0, (float) w, (float) h).reduced (0.5f);
-            g.setColour (swtd::colours::inset);
-            g.fillRoundedRectangle (r, 4.0f);
-            g.setColour (box.isMouseOver (true) ? swtd::colours::textOff : swtd::colours::borderHi);
-            g.drawRoundedRectangle (r, 4.0f, 1.0f);
+            g.setColour (swtd::glass::CARD);
+            g.fillRoundedRectangle (r, 5.0f);
+            g.setColour (c::copper.withAlpha (box.isMouseOver (true) ? 0.8f : 0.45f));
+            g.drawRoundedRectangle (r, 5.0f, 1.1f);
             juce::Path p;
             const float cx = (float) w - 14.0f, cy = (float) h * 0.5f;
             p.addTriangle (cx - 4.5f, cy - 2.0f, cx + 4.5f, cy - 2.0f, cx, cy + 3.5f);
