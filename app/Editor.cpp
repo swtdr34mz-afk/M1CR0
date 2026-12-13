@@ -208,19 +208,24 @@ namespace m1cr0
 
         void paint (juce::Graphics& g) override
         {
-            g.fillAll (col::background);
+            swtd::glass::background (g, getLocalBounds().toFloat());
 
             // Header
-            g.setColour (col::chrome);
-            g.fillRect (headerArea);
-            g.setColour (col::border);
+            g.setColour (col::brand.withAlpha (0.35f));
             g.fillRect (headerArea.withTop (headerArea.getBottom() - 1));
-            g.setColour (col::brand);
-            g.setFont (label (11.0f).withExtraKerningFactor (0.3f));
-            g.drawText ("SWTD AUDIO", 22, 12, 200, 14, juce::Justification::centredLeft);
-            g.setColour (col::text);
-            g.setFont (bold (27.0f).withExtraKerningFactor (0.06f));
-            g.drawText ("M1CR0", 20, 26, 120, 30, juce::Justification::centredLeft);
+            swtd::glass::dotText (g, "SWTD AUDIO", { 22.0f, 12.0f, 90.0f, 12.0f }, 9.0f, swtd::glass::VIOLET, juce::Justification::centredLeft);
+            {
+                // the name in lit dots: M (cyan) 1 (violet) CR (cyan) 0 (violet)
+                const float h = 22.0f, cw = 6.0f * h / 8.2f, x = 20.0f, y = 30.0f;
+                const char* parts[] = { "M", "1", "CR", "0" };
+                float px = x;
+                for (int i = 0; i < 4; ++i)
+                {
+                    const float w = cw * (float) juce::String (parts[i]).length();
+                    swtd::glass::dotText (g, parts[i], { px, y, w, h }, h, i % 2 ? swtd::glass::VIOLET : swtd::glass::CYAN, juce::Justification::centredLeft);
+                    px += w;
+                }
+            }
             g.setColour (col::textMuted);
             g.setFont (text (13.5f));
             g.drawText ("microtuning for every synth", 118, 32, 200, 22, juce::Justification::centredLeft);
@@ -658,7 +663,7 @@ namespace m1cr0
         setLookAndFeel (nullptr);
     }
 
-    void Editor::paint (juce::Graphics& g) { g.fillAll (swtd::colours::background); }
+    void Editor::paint (juce::Graphics& g) { swtd::glass::background (g, getLocalBounds().toFloat()); }
 
     void Editor::resized()
     {

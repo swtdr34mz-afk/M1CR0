@@ -9,20 +9,20 @@ namespace swtd
 {
     namespace colours
     {
-        inline const juce::Colour background  { 0xff0a0b0c };
-        inline const juce::Colour chrome      { 0xff0f1112 }; // header, nav
-        inline const juce::Colour panel       { 0xff141618 };
-        inline const juce::Colour panelTop    { 0xff17191c };
-        inline const juce::Colour inset       { 0xff070808 }; // value displays
+        inline const juce::Colour background  { 0xff0b0c0e };
+        inline const juce::Colour chrome      { 0xff0e1013 }; // header, nav
+        inline const juce::Colour panel       { 0xff121419 };
+        inline const juce::Colour panelTop    { 0xff16181e };
+        inline const juce::Colour inset       { 0xff0c0d11 }; // value displays
         inline const juce::Colour well        { 0xff0f1112 };
-        inline const juce::Colour border      { 0xff23262a };
-        inline const juce::Colour borderHi    { 0xff2c3035 };
-        inline const juce::Colour key         { 0xff1b1e21 };
-        inline const juce::Colour text        { 0xffe8ebee };
-        inline const juce::Colour textMuted   { 0xff9aa1a9 };
+        inline const juce::Colour border      { 0xff17414b };
+        inline const juce::Colour borderHi    { 0xff1e5866 };
+        inline const juce::Colour key         { 0xff13161b };
+        inline const juce::Colour text        { 0xffe9eef0 };
+        inline const juce::Colour textMuted   { 0xff8a929c };
         inline const juce::Colour label       { 0xff7d848c };
         inline const juce::Colour textOff     { 0xff5e656d };
-        inline const juce::Colour brand       { 0xff00d1e0 }; // SWTD cyan, brand mark only
+        inline const juce::Colour brand       { 0xff00d4ff }; // SWTD cyan, brand mark only
         inline const juce::Colour good        { 0xff3be08a };
         inline const juce::Colour goodSoft    { 0xff8af2bc };
         inline const juce::Colour goodWell    { 0xff163325 };
@@ -33,7 +33,7 @@ namespace swtd
         inline const juce::Colour dangerSoft  { 0xffff8080 };
         inline const juce::Colour dangerWell  { 0xff2b1012 };
         inline const juce::Colour blue        { 0xff7fb8ff };
-        inline const juce::Colour violet      { 0xffc79bff };
+        inline const juce::Colour violet      { 0xffc04dff };
         inline const juce::Colour pink        { 0xffff8fb1 };
     }
 
@@ -60,13 +60,15 @@ namespace swtd
     // Draws a raised panel: subtle vertical shade, 1 px border, highlight on the top edge.
     inline void drawPanel (juce::Graphics& g, juce::Rectangle<float> r, float radius = 6.0f)
     {
-        g.setGradientFill (juce::ColourGradient (colours::panelTop, r.getX(), r.getY(),
-                                                 colours::panel, r.getX(), r.getBottom(), false));
+        // glass: a dark card with a softly glowing cyan edge
+        g.setColour (colours::panelTop.withAlpha (0.6f));
         g.fillRoundedRectangle (r, radius);
-        g.setColour (colours::border);
-        g.drawRoundedRectangle (r.reduced (0.5f), radius, 1.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.045f));
-        g.drawHorizontalLine ((int) r.getY() + 1, r.getX() + radius, r.getRight() - radius);
+        juce::Path p;
+        p.addRoundedRectangle (r.reduced (0.5f), radius);
+        g.setColour (colours::brand.withAlpha (0.09f));
+        g.strokePath (p, juce::PathStrokeType (4.5f));
+        g.setColour (colours::brand.withAlpha (0.6f));
+        g.strokePath (p, juce::PathStrokeType (1.2f));
     }
 
     inline void drawLed (juce::Graphics& g, juce::Point<float> centre, float diameter, juce::Colour c, bool lit)
