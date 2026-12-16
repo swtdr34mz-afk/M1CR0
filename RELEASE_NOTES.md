@@ -1,5 +1,9 @@
 **M1CR0 tunes every synth in your setup to any scale: plugins via MTS-ESP, hardware via MIDI Tuning or pitch bend.** Free, offline, no account, no tracking.
 
+## New in 1.1.1
+
+- A small Ko-fi button at the right end of the header. <!-- no-announce -->
+
 ## New in 1.1.0
 
 - **New look:** dark glass panels with glowing edges and lit dot-matrix headings, the same style as the other SWTD AUDIO tools (C0PYC4T, STR34M1X, V0LT, PUMP3).

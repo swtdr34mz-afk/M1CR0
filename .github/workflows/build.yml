@@ -241,6 +241,7 @@ jobs:
         shell: bash
         run: |
           NEW=$(awk '/^## New in/{on=1; next} /^## /{on=0} on' RELEASE_NOTES.md | sed '/^[[:space:]]*$/d')
+          case "$NEW" in *no-announce*) echo "notes say no-announce: no post"; exit 0;; esac
           MSG=$(printf '**M1CR0 %s is out** – microtuning for every synth: MTS-ESP for plugins, MIDI Tuning and pitch-bend retuning for hardware (Windows, macOS, Linux).\n\n%s\n\n**Download:** https://github.com/%s/releases/tag/v%s' \
                 "$VERSION" "$NEW" "$GITHUB_REPOSITORY" "$VERSION")
           MSG=$(printf '%s' "$MSG" | head -c 1990)
