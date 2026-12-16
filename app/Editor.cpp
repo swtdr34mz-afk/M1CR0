@@ -1,4 +1,5 @@
 #include "Editor.h"
+#include "SwtdKofi.h"   /* (a copy of swtd-common's) */
 
 namespace m1cr0
 {
@@ -75,6 +76,7 @@ namespace m1cr0
                 proc.setHardware (h);
             };
             hostMenuOnRightClick (mtsToggle, "mts");
+            addAndMakeVisible (kofi);
             hostMenuOnRightClick (listen, "listen");
 
             // Tuning steppers
@@ -370,7 +372,8 @@ namespace m1cr0
                 midiOut.setBounds (572, 30, 200, 26);
             }
             mtsToggle.setBounds (816, 18, 116, 30);
-            mtsStatusArea = { 942, 16, 250, 20 };
+            mtsStatusArea = { 942, 16, 206, 20 };
+            kofi.setBounds (1162, 22, 22, 22);
             resetMts.setBounds (942, 38, 72, 20);
 
             // Library
@@ -595,6 +598,7 @@ namespace m1cr0
         juce::TextButton loadScl { "Load .scl" }, loadKbm { "Load .kbm" }, saveScl { "Save as .scl" }, clearKbm { "Clear" },
                          sendTuning { "Send tuning" }, sendSetup { "Send bend range" }, resetMts { "Reset" },
                          mtsToggle { "MTS-ESP" }, listen { "Listen" }, pcSlots { "Prog change = slot" };
+        swtd::KofiButton kofi;   /* right end of the header, on the MTS-ESP button's height */
         Stepper root, refA, chFrom, chTo, monoCh, bend, device;
         juce::ComboBox profile, midiIn, midiOut;
         juce::Array<juce::MidiDeviceInfo> inDevices, outDevices;
