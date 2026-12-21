@@ -1,5 +1,9 @@
 **M1CR0 tunes every synth in your setup to any scale: plugins via MTS-ESP, hardware via MIDI Tuning or pitch bend.** Free, offline, no account, no tracking.
 
+## New in 1.2
+
+- Version numbers have two parts from now on (1.2, 1.3 ...). <!-- no-announce -->
+
 ## New in 1.1.1
 
 - A small Ko-fi button at the right end of the header. <!-- no-announce -->
