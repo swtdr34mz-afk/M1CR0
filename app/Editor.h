@@ -5,6 +5,7 @@
 #include "Look.h"
 #include "Processor.h"
 #include "Widgets.h"
+#include "SwtdPicture.h"
 
 namespace m1cr0
 {
@@ -33,6 +34,7 @@ namespace m1cr0
         std::unique_ptr<Content> content;
         std::unique_ptr<juce::PropertiesFile> settings;
 
+    swtd::SoftWindow softWindow{*this};          /* Windows: drawn in software (SwtdPicture.h) */
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Editor)
     };
 }
