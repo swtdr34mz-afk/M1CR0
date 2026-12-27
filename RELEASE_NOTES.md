@@ -23,4 +23,4 @@
 - **Windows:** unzip, `M1CR0.vst3` to `C:\Program Files\Common Files\VST3\`. For MTS-ESP: `LIBMTS.dll` to `C:\Program Files\Common Files\MTS-ESP\` (not needed if you have MTS-ESP Mini).
 - **Linux:** unpack; VST3 to `~/.vst3`, LV2 to `~/.lv2`, run the app `M1CR0`. For MTS-ESP: `sudo cp "MTS-ESP library/libMTS.so" /usr/local/lib/`
 
-Bugs and ideas: [Discord](https://discord.gg/38wPnGZb7) · Support: [Ko-fi](https://ko-fi.com/swtdr34mz)
+Bugs and ideas: [Discord](https://discord.gg/QEp8KqBcdG) · Support: [Ko-fi](https://ko-fi.com/swtdr34mz)
