@@ -8,7 +8,7 @@ VST3 for Windows, VST3 / AU / app for macOS, VST3 / LV2 / app for Linux.
 ![M1CR0](docs/screenshot.png)
 
 **Download:** [Releases](https://github.com/swtdr34mz-afk/M1CR0/releases) ·
-**Bugs & ideas:** [Discord](https://discord.gg/38wPnGZb7) · **Support:** [Ko-fi](https://ko-fi.com/swtdr34mz)
+**Bugs & ideas:** [Discord](https://discord.gg/QEp8KqBcdG) · **Support:** [Ko-fi](https://ko-fi.com/swtdr34mz)
 
 ## Three ways in, one tuning
 
